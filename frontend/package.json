@@ -1,5 +1,22 @@
 {
-  "dependencies": {
-    "@supabase/supabase-js": "^2.119.2"
-  }
+    "dependencies": {
+        "@supabase/supabase-js": "^2.119.2",
+        "next": "^16.4.6",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "next lint"
+    },
+    "name": "kalinga-queue-frontend",
+    "devDependencies": {
+        "@tailwindcss/postcss": "^4.3.5",
+        "@types/node": "26.6.11",
+        "@types/react": "19.3.3",
+        "tailwindcss": "^4.3.5",
+        "typescript": "7.0.2"
+    }
 }
