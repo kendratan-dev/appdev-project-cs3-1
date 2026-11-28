@@ -5,6 +5,11 @@ import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import Footer from "@/components/Footer";
 import {
+  estimateQueueWaitTimes,
+  inferPriorityLevel,
+  getConsultationDurationMinutes,
+} from "@/lib/waitTimeEstimator";
+import {
   Appointment,
   CIVIL_STATUS_OPTIONS,
   TIME_SLOTS,
@@ -109,6 +114,44 @@ export default function BookVisitPage() {
     }
     return TIME_SLOTS.find((slot) => !bookedSlotsForDate.has(slot)) ?? selectedSlot;
   }, [bookedSlotsForDate, selectedSlot]);
+
+  // Smart Queue Wait-Time & Priority Estimator preview for the selected visit date/slot
+  const bookingWaitPreview = useMemo(() => {
+    const sameDateAppointments = appointments.filter(
+      (appt) => appt.visit_date === visitDate
+    );
+    const enriched = estimateQueueWaitTimes(sameDateAppointments);
+    const activeCount = enriched.filter(
+      (item) => item.status === "Scheduled" || item.status === "In Progress"
+    ).length;
+    const totalEstimatedMinutes = enriched
+      .filter((item) => item.status === "Scheduled" || item.status === "In Progress")
+      .reduce(
+        (sum, item) => sum + getConsultationDurationMinutes(item.visit_type),
+        0
+      );
+
+    const reasonText = isOtherReason ? customReason : selectedReason;
+    const explicitPriority =
+      isMinor || (computedAge !== null && computedAge >= 60)
+        ? "Priority"
+        : undefined;
+    const priorityLabel = inferPriorityLevel(reasonText, explicitPriority);
+
+    return {
+      priorityLabel,
+      activeCount,
+      estimatedWaitMinutes: totalEstimatedMinutes,
+    };
+  }, [
+    appointments,
+    visitDate,
+    isOtherReason,
+    customReason,
+    selectedReason,
+    isMinor,
+    computedAge,
+  ]);
 
   const loadAppointments = useCallback(async (): Promise<Appointment[]> => {
     const { data, error } = await supabase
@@ -739,6 +782,18 @@ export default function BookVisitPage() {
                     >
                       Edit Info
                     </button>
+                  </div>
+
+                  <div className="rounded-xl border border-[#F5D5E2] bg-[#FFEBF2]/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#4A2037] tabular-nums">
+                    <span>
+                      <strong>Smart Queue Estimate:</strong>{" "}
+                      {bookingWaitPreview.activeCount === 0
+                        ? "Minimal wait (~0 min est.)"
+                        : `~${bookingWaitPreview.estimatedWaitMinutes} min est. across ${bookingWaitPreview.activeCount} active visit(s)`}
+                    </span>
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[#8A1B4A] border border-[#F5D5E2]">
+                      Priority: {bookingWaitPreview.priorityLabel}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
