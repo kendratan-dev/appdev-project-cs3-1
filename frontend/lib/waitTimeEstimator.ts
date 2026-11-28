@@ -3,6 +3,7 @@ export type VisitStatus = "Scheduled" | "In Progress" | "Completed" | string;
 export interface QueueAppointmentItem {
   id: string | number;
   status?: VisitStatus | null;
+  reason?: string | null;
   visit_type?: string | null;
   chief_complaint?: string | null;
   priority_level?: "Urgent" | "Priority" | "Routine" | string;
@@ -25,6 +26,10 @@ const DEFAULT_MINUTES_BY_VISIT_TYPE: Record<string, number> = {
   "Urgent Care": 20,
   "Medical Certificate": 10,
 };
+
+function getCombinedContextText(item: QueueAppointmentItem): string {
+  return `${item.reason ?? ""} ${item.visit_type ?? ""} ${item.chief_complaint ?? ""}`;
+}
 
 export function inferPriorityLevel(
   complaintOrType?: string | null,
@@ -61,9 +66,20 @@ export function inferPriorityLevel(
   return "Routine";
 }
 
-export function getConsultationDurationMinutes(visitType?: string | null): number {
-  if (!visitType) return 15;
-  return DEFAULT_MINUTES_BY_VISIT_TYPE[visitType.trim()] ?? 15;
+export function getConsultationDurationMinutes(
+  visitTypeOrReason?: string | null
+): number {
+  if (!visitTypeOrReason) return 15;
+  const trimmed = visitTypeOrReason.trim();
+  if (DEFAULT_MINUTES_BY_VISIT_TYPE[trimmed] !== undefined) {
+    return DEFAULT_MINUTES_BY_VISIT_TYPE[trimmed];
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (lower.includes("follow")) return 10;
+  if (lower.includes("certificate")) return 10;
+  if (lower.includes("urgent")) return 20;
+  return 15;
 }
 
 export function estimateQueueWaitTimes<T extends QueueAppointmentItem>(
@@ -78,7 +94,6 @@ export function estimateQueueWaitTimes<T extends QueueAppointmentItem>(
     (item) => item.status === "Scheduled"
   );
 
-  // Order scheduled items so Urgent / Priority surface first while keeping relative order
   const priorityRank: Record<string, number> = {
     Urgent: 0,
     Priority: 1,
@@ -86,30 +101,28 @@ export function estimateQueueWaitTimes<T extends QueueAppointmentItem>(
   };
 
   const orderedScheduled = [...scheduledItems].sort((a, b) => {
-    const pA = inferPriorityLevel(
-      `${a.visit_type ?? ""} ${a.chief_complaint ?? ""}`,
-      a.priority_level
-    );
-    const pB = inferPriorityLevel(
-      `${b.visit_type ?? ""} ${b.chief_complaint ?? ""}`,
-      b.priority_level
-    );
+    const pA = inferPriorityLevel(getCombinedContextText(a), a.priority_level);
+    const pB = inferPriorityLevel(getCombinedContextText(b), b.priority_level);
     return (priorityRank[pA] ?? 2) - (priorityRank[pB] ?? 2);
   });
 
   const estimateMap = new Map<string | number, WaitTimeEstimate>();
 
   let cumulativeWait = activeInProgress.reduce(
-    (sum, item) => sum + (getConsultationDurationMinutes(item.visit_type) || avgMinutesPerVisit),
+    (sum, item) =>
+      sum +
+      (getConsultationDurationMinutes(item.reason ?? item.visit_type) ||
+        avgMinutesPerVisit),
     0
   );
 
   orderedScheduled.forEach((item, index) => {
     const priorityLabel = inferPriorityLevel(
-      `${item.visit_type ?? ""} ${item.chief_complaint ?? ""}`,
+      getCombinedContextText(item),
       item.priority_level
     );
-    const estimatedMinutes = index === 0 && activeInProgress.length === 0 ? 0 : cumulativeWait;
+    const estimatedMinutes =
+      index === 0 && activeInProgress.length === 0 ? 0 : cumulativeWait;
 
     estimateMap.set(item.id, {
       estimatedMinutes,
@@ -122,12 +135,14 @@ export function estimateQueueWaitTimes<T extends QueueAppointmentItem>(
           : `~${estimatedMinutes} min est. wait (#${index + 1} in queue)`,
     });
 
-    cumulativeWait += getConsultationDurationMinutes(item.visit_type) || avgMinutesPerVisit;
+    cumulativeWait +=
+      getConsultationDurationMinutes(item.reason ?? item.visit_type) ||
+      avgMinutesPerVisit;
   });
 
   return appointments.map((item) => {
     const priorityLabel = inferPriorityLevel(
-      `${item.visit_type ?? ""} ${item.chief_complaint ?? ""}`,
+      getCombinedContextText(item),
       item.priority_level
     );
 

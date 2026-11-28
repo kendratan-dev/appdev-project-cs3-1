@@ -127,7 +127,7 @@ export default function BookVisitPage() {
     const totalEstimatedMinutes = enriched
       .filter((item) => item.status === "Scheduled" || item.status === "In Progress")
       .reduce(
-        (sum, item) => sum + getConsultationDurationMinutes(item.visit_type),
+        (sum, item) => sum + getConsultationDurationMinutes(item.reason),
         0
       );
 
