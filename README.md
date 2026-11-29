@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kalinga Queue
 
-## Getting Started
+Clinic appointment scheduling, live queue tracking, and consultation status management built for **ADET 1** (BSCS 3-1), featuring a rule-based **Smart Queue Wait-Time & Priority Estimator**.
 
-First, run the development server:
+## What It Does
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Guided Two-Step Intake:** Collects patient demographics, formats addresses, computes age from birthdates, requires guardian details for minors, checks slot availability, and generates formatted patient IDs (`PT-2026-11-001`).
+- **Wait-Time & Priority Estimation:** Evaluates age brackets and visit reasons (such as acute symptoms vs. routine checkups) to assign `Routine`, `Priority`, or `Urgent` tags alongside estimated waiting times from active queue volume and average visit duration.
+- **Separate Queue & Records Views:** Keeps live waiting/active consultation tracking distinct from searchable and filterable visit history.
+- **Consultation State Flow:** Moves visits through `Scheduled`, `In Progress`, and `Completed` with persistence backed by Supabase.
+
+## Repository Structure
+
+```text
+appdev-project-cs3-1/
+├── backend/     # Node.js / Express REST API
+└── frontend/    # Next.js web application
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture & Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Layer | Technology | Hosting |
+| :--- | :--- | :--- |
+| Frontend | Next.js (`frontend/`) | Vercel |
+| Backend API | Node.js, Express (`backend/`) | Render |
+| Database | PostgreSQL | Supabase |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local Setup
 
-## Learn More
+### 1. Backend (`backend/`)
 
-To learn more about Next.js, take a look at the following resources:
+Install dependencies and configure environment variables in `backend/.env` (do not commit real secrets or credentials):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cd backend
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+*(If your backend uses `npm start` or `node index.js` / `server.js` instead of `npm run dev`, use that script.)*
 
-## Deploy on Vercel
+### 2. Frontend (`frontend/`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+In a separate terminal, install dependencies and configure environment variables in `frontend/.env.local` (such as your backend API URL):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` in your browser to view the application.
+
+## Live Deployment
+
+- **Web App:** https://appdev-project-cs3-1.vercel.app
+- **API & Database:** Deployed on Render and Supabase 
+
+## Project Info
+
+- **Course:** Application Development and Emerging Technologies (ADET 1)
+- **Instructor:** Ma’am Ceilo Gabotero
+- **Author:** Kendra Shanice Tan (BSCS 3-1)
